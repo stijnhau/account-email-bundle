@@ -1,0 +1,44 @@
+{
+    "name": "stijnhau/account-email-bundle",
+    "description": "Confirming an email address, changing it and resetting a forgotten password for Symfony apps, on top of the SymfonyCasts verify-email and reset-password bundles.",
+    "keywords": ["symfony", "bundle", "verify-email", "email-confirmation", "change-email", "reset-password", "account"],
+    "homepage": "https://github.com/stijnhau/account-email-bundle",
+    "type": "symfony-bundle",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.4",
+        "doctrine/dbal": "^4.0",
+        "doctrine/orm": "^3.0",
+        "symfony/config": "^8.1",
+        "symfony/dependency-injection": "^8.1",
+        "symfony/http-foundation": "^8.1",
+        "symfony/http-kernel": "^8.1",
+        "symfony/password-hasher": "^8.1",
+        "symfony/rate-limiter": "^8.1",
+        "symfony/routing": "^8.1",
+        "symfony/security-bundle": "^8.1",
+        "symfony/translation": "^8.1",
+        "symfonycasts/reset-password-bundle": "^1.26",
+        "symfonycasts/verify-email-bundle": "^1.19"
+    },
+    "require-dev": {
+        "doctrine/doctrine-bundle": "^3.0",
+        "phpunit/phpunit": "^13.4",
+        "symfony/framework-bundle": "^8.1",
+        "symfony/yaml": "^8.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "Stijnhau\\AccountEmailBundle\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Stijnhau\\AccountEmailBundle\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable"
+}
