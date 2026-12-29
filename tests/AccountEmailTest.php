@@ -190,7 +190,7 @@ final class AccountEmailTest extends KernelTestCase
         $user->setPendingEmail('hijacker@example.com');
         $this->em->flush();
 
-        $this->reset->sendLink('max@example.com');
+        $this->reset->sendLink('max@example.com', '192.0.2.1');
 
         $link = $this->lastLink('reset', 'Max@example.com');
         self::assertSame(3600, $link->lifetime);
@@ -212,12 +212,44 @@ final class AccountEmailTest extends KernelTestCase
     {
         $this->user('max@example.com');
 
-        $this->reset->sendLink('nobody@example.com');
+        $this->reset->sendLink('nobody@example.com', '192.0.2.1');
         self::assertSame([], $this->outbox->sent);
 
-        $this->reset->sendLink('max@example.com');
-        $this->reset->sendLink('max@example.com');
+        $this->reset->sendLink('max@example.com', '192.0.2.1');
+        $this->reset->sendLink('max@example.com', '192.0.2.1');
         self::assertCount(1, $this->outbox->sent, 'The second came too soon.');
+    }
+
+    public function testResetsAreLimitedPerIpAddress(): void
+    {
+        $this->user('max@example.com');
+        for ($i = 0; $i < 5; ++$i) {
+            $this->reset->sendLink('nobody@example.com', '192.0.2.1');
+        }
+
+        $this->assertRefused(AccountEmailError::TooManyResets, fn () => $this->reset->sendLink('max@example.com', '192.0.2.1'));
+        $this->assertRefused(AccountEmailError::TooManyResets, fn () => $this->reset->sendLink('nobody@example.com', '192.0.2.1'));
+        self::assertSame([], $this->outbox->sent);
+
+        $this->reset->sendLink('max@example.com', '192.0.2.2');
+        self::assertCount(1, $this->outbox->sent);
+    }
+
+    public function testAnotherResetLinkCanBeAskedForAfterFifteenMinutes(): void
+    {
+        $user = $this->user('max@example.com');
+        $this->reset->sendLink('max@example.com', '192.0.2.1');
+        $age = fn (string $by) => $this->em->getConnection()->executeStatement('UPDATE ResetRequest SET requestedAt = ?', [(new \DateTimeImmutable($by))->format('Y-m-d H:i:s')]);
+
+        $age('-14 minutes');
+        $this->em->clear();
+        $this->reset->sendLink('max@example.com', '192.0.2.1');
+        self::assertCount(1, $this->outbox->sent);
+
+        $age('-16 minutes');
+        $this->em->clear();
+        $this->reset->sendLink('max@example.com', '192.0.2.1');
+        self::assertCount(2, $this->outbox->sent);
     }
 
     public function testAResetNeverPicksBetweenAddressesThatDifferInCase(): void
@@ -225,17 +257,17 @@ final class AccountEmailTest extends KernelTestCase
         $this->user('max@example.com');
         $this->user('Max@example.com');
 
-        $this->reset->sendLink('MAX@example.com');
+        $this->reset->sendLink('MAX@example.com', '192.0.2.1');
         self::assertSame([], $this->outbox->sent);
 
-        $this->reset->sendLink('Max@example.com');
+        $this->reset->sendLink('Max@example.com', '192.0.2.1');
         $this->lastLink('reset', 'Max@example.com');
     }
 
     public function testAResetLinkInTheOldInboxDiesWithTheChange(): void
     {
         $user = $this->user('old@example.com');
-        $this->reset->sendLink('old@example.com');
+        $this->reset->sendLink('old@example.com', '192.0.2.1');
         $token = basename($this->lastLink('reset', 'old@example.com')->url);
         $this->changer->request($user, 'new@example.com');
 

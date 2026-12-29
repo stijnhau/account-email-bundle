@@ -6,5 +6,6 @@
 "That reset link is invalid or has expired. Please ask for a new one.": "That reset link is invalid or has expired. Please ask for a new one."
 "That is already your email address.": "That is already your email address."
 "We have sent you several emails already. Please wait a while before asking for another one.": "We have sent you several emails already. Please wait a while before asking for another one."
+"Too many reset requests from your network. Please try again later.": "Too many reset requests from your network. Please try again later."
 "%count% hour|%count% hours": "%count% hour|%count% hours"
 "%count% minute|%count% minutes": "%count% minute|%count% minutes"

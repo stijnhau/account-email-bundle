@@ -58,7 +58,12 @@ final class TestKernel extends Kernel
             'router' => ['utf8' => true, 'default_uri' => 'https://app.test'],
             'default_locale' => 'en',
             'translator' => ['fallbacks' => ['en']],
-            'rate_limiter' => ['account_email' => [
+            'validation' => ['not_compromised_password' => ['enabled' => true]], // off in tests by default
+            'http_client' => ['mock_response_factory' => BreachedPasswords::class],
+            'rate_limiter' => ['password_reset' => [
+                'storage_service' => InMemoryStorage::class,
+                'lock_factory' => null,
+            ], 'account_email' => [
                 'policy' => 'fixed_window',
                 'limit' => 2,
                 'interval' => '1 hour',
@@ -80,6 +85,7 @@ final class TestKernel extends Kernel
 
         $services = $container->services();
         $services->set(InMemoryStorage::class);
+        $services->set(BreachedPasswords::class)->public();
         $services->set(Outbox::class)->public();
         $services->alias(AccountMailerInterface::class, Outbox::class);
         $services->set(ResetRequestRepository::class)->autowire()->tag('doctrine.repository_service');

@@ -31,6 +31,8 @@ final class StijnhauAccountEmailBundle extends AbstractBundle
 {
     private const string RESET_REQUESTS = 'stijnhau_account_email.reset_requests';
 
+    private const string RESET_LIMITER = 'password_reset';
+
     protected string $extensionAlias = 'stijnhau_account_email';
 
     public function configure(DefinitionConfigurator $definition): void
@@ -47,6 +49,16 @@ final class StijnhauAccountEmailBundle extends AbstractBundle
 
     public function prependExtension(ContainerConfigurator $container, ContainerBuilder $builder): void
     {
+        // The same rules in every app. Prepended, so an app's own config wins (its tests need another storage).
+        $builder->prependExtensionConfig('symfonycasts_reset_password', [
+            'lifetime' => 3600, // how long a link works
+            'throttle_limit' => 900, // how soon an account can get another one
+        ]);
+        $builder->prependExtensionConfig('framework', ['rate_limiter' => [
+            // Requests per IP address, so that nobody mails many accounts.
+            self::RESET_LIMITER => ['policy' => 'sliding_window', 'limit' => 5, 'interval' => '1 hour'],
+        ]]);
+
         foreach ($builder->getExtensionConfig('symfonycasts_reset_password') as $config) {
             if (isset($config['request_password_repository'])) {
                 $builder->setAlias(self::RESET_REQUESTS, $config['request_password_repository']);
@@ -96,6 +108,7 @@ final class StijnhauAccountEmailBundle extends AbstractBundle
                 $entityManager,
                 service('router'),
                 $config['reset_route'],
+                service('limiter.'.self::RESET_LIMITER),
             ]);
     }
 }

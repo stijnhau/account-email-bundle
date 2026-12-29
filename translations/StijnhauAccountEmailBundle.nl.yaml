@@ -6,5 +6,6 @@
 "That reset link is invalid or has expired. Please ask for a new one.": "Die resetlink is ongeldig of verlopen. Vraag een nieuwe aan."
 "That is already your email address.": "Dat is al je e-mailadres."
 "We have sent you several emails already. Please wait a while before asking for another one.": "We hebben je al meerdere e-mails gestuurd. Wacht even voordat je er nog een aanvraagt."
+"Too many reset requests from your network. Please try again later.": "Te veel resetaanvragen vanaf je netwerk. Probeer het later opnieuw."
 "%count% hour|%count% hours": "%count% uur|%count% uur"
 "%count% minute|%count% minutes": "%count% minuut|%count% minuten"

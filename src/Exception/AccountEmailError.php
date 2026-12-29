@@ -14,4 +14,5 @@ enum AccountEmailError: string
     case ResetLinkInvalid = 'That reset link is invalid or has expired. Please ask for a new one.';
     case SameEmail = 'That is already your email address.';
     case TooManyEmails = 'We have sent you several emails already. Please wait a while before asking for another one.';
+    case TooManyResets = 'Too many reset requests from your network. Please try again later.';
 }

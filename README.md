@@ -4,7 +4,8 @@ Confirming an email address, changing it, and resetting a forgotten password, fo
 
 - A new address only counts once the link sent to it is opened. The old address is told, and reset links still lying in its inbox stop working.
 - Asking for a password reset never tells whether an address has an account.
-- A limit on the emails one account can ask for.
+- A limit on the emails one account can ask for, and on the resets one IP address can.
+- One set of rules for new passwords.
 - Messages in English, Dutch and French.
 
 ## Install
@@ -88,10 +89,30 @@ public function verify(User $user, Request $request, EmailConfirmer $confirmer, 
 
 | | |
 |---|---|
-| `PasswordReset::sendLink($email)` | Mails a link if there is such an account, and says nothing either way. Limit this one per IP address yourself. |
+| `PasswordReset::sendLink($email, $request->getClientIp())` | Mails a link if there is such an account, and says nothing either way. Throws `TooManyResets` when that IP address asked too often. |
 | `PasswordReset::expiresIn()` | How long a link works, for the page after it. |
 | `PasswordReset::userFor($token)` | Checks the link, before showing the form. |
 | `PasswordReset::reset($token, $plainPassword)` | Sets the password and uses up the link. Also confirms the address, and cancels a change of address. |
+
+The rules, the same in every app:
+
+- A link works for 1 hour.
+- An account can get another one after 15 minutes.
+- An IP address can ask 5 times an hour.
+
+They are defaults for `symfonycasts_reset_password` and for a `framework.rate_limiter` named `password_reset`, so don't use that name for something else. In tests, give that limiter a `storage_service` of your own.
+
+### A new password
+
+Put the `NewPassword` constraint wherever a password is chosen: signing up, changing it and resetting it.
+
+```php
+use Stijnhau\AccountEmailBundle\Validator\NewPassword;
+
+$builder->add('plainPassword', PasswordType::class, ['mapped' => false, 'constraints' => [new NewPassword()]]);
+```
+
+It wants at least 12 characters, Symfony's `PasswordStrength` (medium: a few unrelated words, or 13 random characters), and a password that is not in a known data breach (`NotCompromisedPassword`, skipped when that service is down). Existing passwords keep working.
 
 ## Configuration
 

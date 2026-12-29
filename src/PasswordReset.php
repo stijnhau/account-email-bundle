@@ -10,6 +10,7 @@ use Stijnhau\AccountEmailBundle\Exception\AccountEmailException;
 use Stijnhau\AccountEmailBundle\Internal\UserFinder;
 use Stijnhau\AccountEmailBundle\Model\AccountEmailUserInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Translation\TranslatableMessage;
 use SymfonyCasts\Bundle\ResetPassword\Exception\ResetPasswordExceptionInterface;
@@ -26,16 +27,25 @@ final readonly class PasswordReset
         private EntityManagerInterface $entityManager,
         private UrlGeneratorInterface $urlGenerator,
         private string $route,
+        private RateLimiterFactoryInterface $limiter,
     ) {
     }
 
     /**
      * Mails a link if $email has an account. Doesn't say whether it did (nor
      * that the last one was too recent): show the same page either way, or the
-     * form tells anyone who has an account. Limit it per IP address.
+     * form tells anyone who has an account.
+     *
+     * @param string|null $clientIp Request::getClientIp(): one address can only ask so often
+     *
+     * @throws AccountEmailException TooManyResets, whether or not $email has an account
      */
-    public function sendLink(string $email): void
+    public function sendLink(string $email, ?string $clientIp): void
     {
+        if (!$this->limiter->create($clientIp)->consume()->isAccepted()) {
+            throw new AccountEmailException(AccountEmailError::TooManyResets);
+        }
+
         $user = $this->users->byEmail($email);
         if (null === $user) {
             return;
@@ -76,7 +86,7 @@ final readonly class PasswordReset
 
     /**
      * Sets the new password and uses up the link. The app has validated the
-     * password. Other sessions of the user end, as their password changed.
+     * password, with the NewPassword constraint. Other sessions of the user end, as their password changed.
      *
      * @throws AccountEmailException ResetLinkInvalid
      */

@@ -6,5 +6,6 @@
 "That reset link is invalid or has expired. Please ask for a new one.": "Ce lien de réinitialisation est invalide ou a expiré. Demandez-en un nouveau."
 "That is already your email address.": "C’est déjà votre adresse e-mail."
 "We have sent you several emails already. Please wait a while before asking for another one.": "Nous vous avons déjà envoyé plusieurs e-mails. Patientez un peu avant d’en demander un autre."
+"Too many reset requests from your network. Please try again later.": "Trop de demandes de réinitialisation depuis votre réseau. Réessayez plus tard."
 "%count% hour|%count% hours": "%count% heure|%count% heures"
 "%count% minute|%count% minutes": "%count% minute|%count% minutes"
