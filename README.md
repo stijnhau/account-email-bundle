@@ -1,12 +1,12 @@
 # Account email bundle
 
-Confirming an email address, changing it, and resetting a forgotten password, for Symfony apps with Doctrine. Built on [symfonycasts/verify-email-bundle](https://github.com/SymfonyCasts/verify-email-bundle) and [symfonycasts/reset-password-bundle](https://github.com/SymfonyCasts/reset-password-bundle), which sign the links and store the reset tokens. The pages, routes and emails stay in your app.
+Confirming an email address, changing it, and resetting a forgotten password, for Symfony apps with Doctrine. Built on [symfonycasts/verify-email-bundle](https://github.com/SymfonyCasts/verify-email-bundle) and [symfonycasts/reset-password-bundle](https://github.com/SymfonyCasts/reset-password-bundle), which sign the links and store the reset tokens. The pages and routes stay in your app; the emails are included, and yours to change.
 
 - A new address only counts once the link sent to it is opened. The old address is told, and reset links still lying in its inbox stop working.
 - Asking for a password reset never tells whether an address has an account.
 - A limit on the emails one account can ask for, and on the resets one IP address can.
 - One set of rules for new passwords.
-- Messages in English, Dutch and French.
+- Emails and messages in English, Dutch and French.
 
 ## Install
 
@@ -31,24 +31,34 @@ class User implements UserInterface, AccountEmailUserInterface
     // and getId, getEmail, setEmail, isVerified, setVerified and setPassword
 ```
 
-And the emails, in one service:
+And your app's name, which turns on the emails:
+
+```yaml
+# config/packages/stijnhau_account_email.yaml
+stijnhau_account_email:
+    emails:
+        app_name: My App
+```
+
+## The emails
+
+There are four: confirm your address, confirm your new address, your address was changed (to the old one), and reset your password.
+
+To greet users by name, write in the language they picked, or skip some of them, let the user implement `AccountEmailRecipientInterface`:
 
 ```php
-#[AsAlias(AccountMailerInterface::class)]
-final readonly class AccountMailer implements AccountMailerInterface
-{
-    public function sendConfirmation(AccountEmailUserInterface $user, EmailLink $link): void
-    {
-        $this->mailer->send((new TemplatedEmail())
-            ->to($user->getEmail())
-            ->subject('Confirm your email address')
-            ->htmlTemplate('email/confirm.html.twig')
-            ->context(['url' => $link->url, 'expiresIn' => $link->expiresIn()])); // {{ expiresIn|trans }}: "1 hour"
-    }
-
-    // sendChangeConfirmation (to the new address), sendEmailChanged (to the old one), sendPasswordReset
-}
+public function getAccountEmailName(): ?string { return $this->username; } // null: "Hi,"
+public function getLocale(): ?string { return $this->locale; }             // null: the language of the page
+public function acceptsAccountEmails(): bool { return !$this->deleted; }   // false: no emails at all
 ```
+
+| To change | |
+|---|---|
+| The design | Set `emails.layout` to your own template, with a block called `content`. It gets `appName`. |
+| The button | `templates/bundles/StijnhauAccountEmailBundle/_button.html.twig`, which gets `url` and `label`. |
+| A text | The same key in your own `translations/StijnhauAccountEmailBundle.en.yaml`. `%app%` is the app's name. |
+| One email | `templates/bundles/StijnhauAccountEmailBundle/`, with the name it has in [templates](templates). |
+| Everything | A service of your own that implements `AccountMailerInterface`, with `#[AsAlias(AccountMailerInterface::class)]`. It replaces the bundle's. |
 
 ## Use
 
@@ -126,6 +136,11 @@ stijnhau_account_email:
     change_route: app_confirm_email_change     # the same
     reset_route: app_reset_password            # gets the token
     limiter: ~                                 # one of framework.rate_limiter, such as 3 per hour
+    emails:
+        app_name: ~                            # not set: the app has its own AccountMailerInterface
+        from: ~                                # "My App <no-reply@example.com>"; not set: the mailer's default
+        layout: '@StijnhauAccountEmail/layout.html.twig'
+        notify_old_address: true               # after a change of address
 ```
 
 The limiter counts the emails a user asks for themselves: a change of address, and sending a link again.

@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace Stijnhau\AccountEmailBundle\Tests\App;
 
 use Doctrine\ORM\Mapping as ORM;
+use Stijnhau\AccountEmailBundle\Model\AccountEmailRecipientInterface;
 use Stijnhau\AccountEmailBundle\Model\AccountEmailUserInterface;
 use Stijnhau\AccountEmailBundle\Model\PendingEmailTrait;
 
 #[ORM\Entity]
-class User implements AccountEmailUserInterface
+class User implements AccountEmailUserInterface, AccountEmailRecipientInterface
 {
     use PendingEmailTrait;
 
@@ -17,6 +18,10 @@ class User implements AccountEmailUserInterface
     #[ORM\GeneratedValue]
     #[ORM\Column]
     private ?int $id = null;
+
+    public ?string $name = null;
+    public ?string $locale = null;
+    public bool $deleted = false;
 
     #[ORM\Column]
     private bool $verified = false;
@@ -28,6 +33,21 @@ class User implements AccountEmailUserInterface
         #[ORM\Column(unique: true)]
         private string $email,
     ) {
+    }
+
+    public function getAccountEmailName(): ?string
+    {
+        return $this->name;
+    }
+
+    public function getLocale(): ?string
+    {
+        return $this->locale;
+    }
+
+    public function acceptsAccountEmails(): bool
+    {
+        return !$this->deleted;
     }
 
     public function getId(): ?int

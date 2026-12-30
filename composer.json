@@ -14,11 +14,13 @@
         "symfony/http-client": "^8.1",
         "symfony/http-foundation": "^8.1",
         "symfony/http-kernel": "^8.1",
+        "symfony/mailer": "^8.1",
         "symfony/password-hasher": "^8.1",
         "symfony/rate-limiter": "^8.1",
         "symfony/routing": "^8.1",
         "symfony/security-bundle": "^8.1",
         "symfony/translation": "^8.1",
+        "symfony/twig-bundle": "^8.1",
         "symfony/validator": "^8.1",
         "symfonycasts/reset-password-bundle": "^1.26",
         "symfonycasts/verify-email-bundle": "^1.19"

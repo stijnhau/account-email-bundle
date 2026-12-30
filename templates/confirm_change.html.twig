@@ -1,0 +1,9 @@
+{% extends layout %}
+{% trans_default_domain 'StijnhauAccountEmailBundle' %}
+
+{% block content %}
+    <p>{{ name ? 'Hi %name%,'|trans({'%name%': name}) : 'Hi,'|trans }}</p>
+    <p>{{ "You asked to use %email% for your %app% account. Confirm it to make the switch:"|trans({'%app%': appName, '%email%': newEmail}) }}</p>
+    {{ include('@StijnhauAccountEmail/_button.html.twig', {url: url, label: 'Use this email address'|trans}) }}
+    <p>{{ "The link works for %time%. Until you click it, your account keeps its old address. Didn't ask for this? Then you can ignore this email."|trans({'%time%': expiresIn|trans}) }}</p>
+{% endblock %}

@@ -6,6 +6,7 @@ namespace Stijnhau\AccountEmailBundle\Tests\App;
 
 use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
 use Stijnhau\AccountEmailBundle\AccountMailerInterface;
+use Stijnhau\AccountEmailBundle\DefaultAccountMailer;
 use Stijnhau\AccountEmailBundle\EmailChanger;
 use Stijnhau\AccountEmailBundle\EmailConfirmer;
 use Stijnhau\AccountEmailBundle\PasswordReset;
@@ -13,8 +14,10 @@ use Stijnhau\AccountEmailBundle\StijnhauAccountEmailBundle;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Bundle\SecurityBundle\SecurityBundle;
+use Symfony\Bundle\TwigBundle\TwigBundle;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Kernel;
+use Symfony\Component\Mailer\EventListener\MessageLoggerListener;
 use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
 use SymfonyCasts\Bundle\ResetPassword\SymfonyCastsResetPasswordBundle;
@@ -24,9 +27,17 @@ final class TestKernel extends Kernel
 {
     use MicroKernelTrait;
 
+    /** Per environment; only "test" has a mailer of its own. */
+    private const array EMAILS = [
+        'test' => [],
+        'default_mailer' => [],
+        'own_design' => ['from' => 'Pit Wall <pit@app.test>', 'layout' => 'layout.html.twig', 'notify_old_address' => false],
+    ];
+
     public function registerBundles(): iterable
     {
         yield new FrameworkBundle();
+        yield new TwigBundle();
         yield new SecurityBundle();
         yield new DoctrineBundle();
         yield new SymfonyCastsResetPasswordBundle();
@@ -41,7 +52,7 @@ final class TestKernel extends Kernel
 
     public function getCacheDir(): string
     {
-        return sys_get_temp_dir().'/stijnhau_account_email_bundle_tests/cache';
+        return sys_get_temp_dir().'/stijnhau_account_email_bundle_tests/cache/'.$this->environment;
     }
 
     public function getLogDir(): string
@@ -57,6 +68,8 @@ final class TestKernel extends Kernel
             'http_method_override' => false,
             'router' => ['utf8' => true, 'default_uri' => 'https://app.test'],
             'default_locale' => 'en',
+            'enabled_locales' => ['en', 'nl', 'fr'],
+            'mailer' => ['dsn' => 'null://null', 'headers' => ['From' => 'default@app.test']],
             'translator' => ['fallbacks' => ['en']],
             'validation' => ['not_compromised_password' => ['enabled' => true]], // off in tests by default
             'http_client' => ['mock_response_factory' => BreachedPasswords::class],
@@ -81,13 +94,17 @@ final class TestKernel extends Kernel
             'firewalls' => ['main' => ['provider' => 'users']],
         ]);
         $container->extension('symfonycasts_reset_password', ['request_password_repository' => ResetRequestRepository::class]);
-        $container->extension('stijnhau_account_email', ['user_class' => User::class, 'limiter' => 'account_email']);
+        $container->extension('stijnhau_account_email', ['user_class' => User::class, 'limiter' => 'account_email', 'emails' => ['app_name' => 'Pit & Wall'] + self::EMAILS[$this->environment]]);
 
         $services = $container->services();
         $services->set(InMemoryStorage::class);
         $services->set(BreachedPasswords::class)->public();
+        $services->set(MessageLoggerListener::class)->public()->tag('kernel.event_subscriber');
         $services->set(Outbox::class)->public();
-        $services->alias(AccountMailerInterface::class, Outbox::class);
+        if ('test' === $this->environment) {
+            $services->alias(AccountMailerInterface::class, Outbox::class);
+        }
+        $services->alias('test.default_mailer', DefaultAccountMailer::class)->public();
         $services->set(ResetRequestRepository::class)->autowire()->tag('doctrine.repository_service');
         // Nothing here injects them, so the container would drop them.
         $services->alias('test.confirmer', EmailConfirmer::class)->public();

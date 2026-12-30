@@ -23,8 +23,13 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
  *     change_route: app_confirm_email_change
  *     reset_route: app_reset_password          # gets {token}
  *     limiter: ~                               # a framework.rate_limiter name: emails asked for per account
+ *     emails:                                  # the bundle's own emails
+ *         app_name: ~                          # the app's name for its users; turns them on
+ *         from: ~                              # "My App <no-reply@example.com>"; default: the mailer's
+ *         layout: '@StijnhauAccountEmail/layout.html.twig' # needs a block called content
+ *         notify_old_address: true             # after a change of address
  *
- * The app writes the emails, in a service of its own:
+ * Or the app writes the emails, in a service of its own, which always wins:
  * #[AsAlias(AccountMailerInterface::class)].
  */
 final class StijnhauAccountEmailBundle extends AbstractBundle
@@ -44,6 +49,15 @@ final class StijnhauAccountEmailBundle extends AbstractBundle
                 ->scalarNode('change_route')->defaultValue('app_confirm_email_change')->cannotBeEmpty()->end()
                 ->scalarNode('reset_route')->defaultValue('app_reset_password')->cannotBeEmpty()->end()
                 ->scalarNode('limiter')->defaultNull()->end()
+                ->arrayNode('emails')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->scalarNode('app_name')->defaultNull()->end()
+                        ->scalarNode('from')->defaultNull()->end()
+                        ->scalarNode('layout')->defaultValue('@StijnhauAccountEmail/layout.html.twig')->cannotBeEmpty()->end()
+                        ->booleanNode('notify_old_address')->defaultTrue()->end()
+                    ->end()
+                ->end()
             ->end();
     }
 
@@ -73,6 +87,20 @@ final class StijnhauAccountEmailBundle extends AbstractBundle
     {
         $services = $container->services()->defaults()->private();
         $entityManager = service('doctrine.orm.entity_manager');
+
+        if (null !== $config['emails']['app_name']) {
+            $services->set(DefaultAccountMailer::class)
+                ->args([
+                    service('mailer.mailer'),
+                    service('translator'),
+                    $config['emails']['app_name'],
+                    $config['emails']['from'],
+                    $config['emails']['layout'],
+                    $config['emails']['notify_old_address'],
+                    '%kernel.enabled_locales%',
+                ]);
+            $services->alias(AccountMailerInterface::class, DefaultAccountMailer::class);
+        }
 
         $services->set(UserFinder::class)->args([$entityManager, $config['user_class']]);
         $services->set(LinkSigner::class)->args([service(VerifyEmailHelperInterface::class)]);

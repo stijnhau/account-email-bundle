@@ -7,8 +7,8 @@ namespace Stijnhau\AccountEmailBundle;
 use Stijnhau\AccountEmailBundle\Model\AccountEmailUserInterface;
 
 /**
- * The app's emails. A service in the app implements this, with
- * #[AsAlias(AccountMailerInterface::class)] so that the bundle finds it.
+ * The emails: DefaultAccountMailer, or a service in the app that implements
+ * this, with #[AsAlias(AccountMailerInterface::class)] so that the bundle finds it.
  */
 interface AccountMailerInterface
 {
